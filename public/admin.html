@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - Hotel Booking</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="brand"><span>HOTEL</span>BOOKING</div>
+      <nav class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="rooms.html">Rooms</a>
+        <a href="my-bookings.html">My Bookings</a>
+      </nav>
+    </header>
+
+    <section class="section">
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-content">
+            <h2>Manage Rooms</h2>
+            <form id="roomForm" class="form-grid">
+              <input type="hidden" id="roomId">
+              <input id="roomName" type="text" placeholder="Room name" required>
+              <input id="roomType" type="text" placeholder="Type (single/double/suite)" required>
+              <input id="roomPrice" type="number" placeholder="Price per night" min="0" required>
+              <input id="roomCapacity" type="number" placeholder="Capacity" min="1" required>
+              <input id="roomImage" type="url" placeholder="Image URL" required>
+              <textarea id="roomDescription" placeholder="Room description" required></textarea>
+              <label>
+                <input id="roomAvailability" type="checkbox" checked>
+                Available
+              </label>
+              <button class="submit-btn" type="submit">Save Room</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-content">
+            <h2>All Bookings</h2>
+            <div id="bookingTableWrapper"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 1.5rem;">
+        <div class="card-content">
+          <h2>Existing Rooms</h2>
+          <div id="roomList"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>Admin panel for room and reservation management.</p>
+    </footer>
+  </div>
+
+  <script>
+    const roomForm = document.getElementById('roomForm');
+    const roomIdField = document.getElementById('roomId');
+    const roomNameField = document.getElementById('roomName');
+    const roomTypeField = document.getElementById('roomType');
+    const roomPriceField = document.getElementById('roomPrice');
+    const roomCapacityField = document.getElementById('roomCapacity');
+    const roomImageField = document.getElementById('roomImage');
+    const roomDescriptionField = document.getElementById('roomDescription');
+    const roomAvailabilityField = document.getElementById('roomAvailability');
+    const bookingTableWrapper = document.getElementById('bookingTableWrapper');
+
+    const getAuthHeaders = () => {
+      const token = localStorage.getItem('hotel_token');
+      return { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+    };
+
+    const loadBookings = async () => {
+      const response = await fetch('/api/bookings', { headers: getAuthHeaders() });
+      const data = await response.json();
+      if (!response.ok) {
+        bookingTableWrapper.innerHTML = `<p class="message">${data.error || 'Unable to load bookings.'}</p>`;
+        return;
+      }
+
+      bookingTableWrapper.innerHTML = `
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Booking</th>
+              <th>Guest</th>
+              <th>Room</th>
+              <th>Dates</th>
+              <th>Price</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${data.map(booking => `
+              <tr>
+                <td>${booking.id}</td>
+                <td>${booking.users.name} <br> ${booking.users.email}</td>
+                <td>${booking.rooms.name}</td>
+                <td>${booking.check_in} → ${booking.check_out}</td>
+                <td>$${booking.total_price.toFixed(2)}</td>
+                <td><span class="status-pill status-${booking.status}">${booking.status}</span></td>
+                <td>
+                  <select onchange="updateStatus('${booking.id}', this.value)" class="status-select">
+                    <option value="pending" ${booking.status === 'pending' ? 'selected' : ''}>Pending</option>
+                    <option value="confirmed" ${booking.status === 'confirmed' ? 'selected' : ''}>Confirmed</option>
+                    <option value="cancelled" ${booking.status === 'cancelled' ? 'selected' : ''}>Cancelled</option>
+                  </select>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      `;
+    };
+
+    const loadRooms = async () => {
+      const response = await fetch('/api/rooms');
+      const rooms = await response.json();
+
+      const roomList = document.getElementById('roomList');
+      roomList.innerHTML = rooms.length
+        ? rooms.map(room => `
+          <div class="admin-card">
+            <div class="card-content">
+              <h3>${room.name}</h3>
+              <p class="detail-meta">${room.type} • $${room.price_per_night.toFixed(2)} per night</p>
+              <p class="room-description">${room.description}</p>
+              <div style="margin-top: 1rem; display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                <button class="btn" onclick="editRoom('${room.id}')">Edit</button>
+                <button class="cancel-btn" onclick="deleteRoom('${room.id}')">Delete</button>
+              </div>
+            </div>
+          </div>`).join('')
+        : '<p class="message">No rooms available yet.</p>';
+    };
+
+    const editRoom = async (id) => {
+      const response = await fetch(`/api/rooms/${id}`);
+      const room = await response.json();
+      if (room.id) {
+        roomIdField.value = room.id;
+        roomNameField.value = room.name;
+        roomTypeField.value = room.type;
+        roomPriceField.value = room.price_per_night;
+        roomCapacityField.value = room.capacity;
+        roomImageField.value = room.image_url;
+        roomDescriptionField.value = room.description;
+        roomAvailabilityField.checked = room.is_available;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    };
+
+    const deleteRoom = async (id) => {
+      if (!confirm('Delete this room permanently?')) {
+        return;
+      }
+      const response = await fetch(`/api/rooms/${id}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders()
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        alert(data.error || 'Unable to delete room.');
+        return;
+      }
+      alert('Room deleted successfully.');
+      loadRooms();
+      loadBookings();
+    };
+
+    const updateStatus = async (id, status) => {
+      const response = await fetch(`/api/bookings/${id}/status`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ status })
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        alert(data.error || 'Unable to update status.');
+      }
+      loadBookings();
+    };
+
+    const loadRoomForEdit = async (roomId) => {
+      const response = await fetch(`/api/rooms/${roomId}`);
+      const room = await response.json();
+      if (room.id) {
+        roomIdField.value = room.id;
+        roomNameField.value = room.name;
+        roomTypeField.value = room.type;
+        roomPriceField.value = room.price_per_night;
+        roomCapacityField.value = room.capacity;
+        roomImageField.value = room.image_url;
+        roomDescriptionField.value = room.description;
+        roomAvailabilityField.checked = room.is_available;
+      }
+    };
+
+    const submitRoom = async (event) => {
+      event.preventDefault();
+      const payload = {
+        name: roomNameField.value,
+        type: roomTypeField.value,
+        price_per_night: parseFloat(roomPriceField.value),
+        capacity: parseInt(roomCapacityField.value, 10),
+        image_url: roomImageField.value,
+        description: roomDescriptionField.value,
+        is_available: roomAvailabilityField.checked
+      };
+
+      const roomId = roomIdField.value;
+      const method = roomId ? 'PUT' : 'POST';
+      const url = roomId ? `/api/rooms/${roomId}` : '/api/rooms';
+
+      const response = await fetch(url, {
+        method,
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        alert(data.error || 'Unable to save room.');
+        return;
+      }
+
+      alert('Room saved successfully.');
+      roomForm.reset();
+      roomAvailabilityField.checked = true;
+      roomIdField.value = '';
+      loadBookings();
+    };
+
+    roomForm.addEventListener('submit', submitRoom);
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (!localStorage.getItem('hotel_token')) {
+        alert('Admin access requires login.');
+        window.location.href = 'index.html';
+        return;
+      }
+      await loadBookings();
+      await loadRooms();
+    });
+  </script>
+</body>
+</html>

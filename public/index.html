@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hotel Booking System</title>
+  <link rel="stylesheet" href="css/design-system.css">
+</head>
+<body class="ds-reset ds-body" style="display:flex;align-items:center;justify-content:center;min-height:100vh;">
+  <div class="ds-spinner" style="width:28px;height:28px;border-color:rgba(15,23,42,0.15);border-top-color:var(--ds-primary);"></div>
+  <script>
+    // Entry gate: logged-in users go straight to the app, everyone else
+    // sees the new luxury auth screen. No backend logic touched.
+    if (localStorage.getItem('hotel_token')) {
+      window.location.href = 'dashboard.html';
+    } else {
+      window.location.href = 'auth.html';
+    }
+  </script>
+</body>
+</html>

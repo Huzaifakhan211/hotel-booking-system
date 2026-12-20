@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Book Room — Hotel Booking</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/design-system.css">
+  <style>
+    .ds-booking-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .ds-booking-grid { grid-template-columns: 1fr; }
+    }
+    .ds-room-summary-img { width: 100%; height: 220px; object-fit: cover; border-radius: var(--ds-radius-md); margin-bottom: 1.1rem; }
+    .ds-readonly-field {
+      background: rgba(15,23,42,0.04);
+      border-radius: var(--ds-radius-sm);
+      padding: 0.75rem 1rem;
+      font-size: 0.92rem;
+      color: var(--ds-text);
+    }
+    .ds-price-line { display: flex; justify-content: space-between; font-size: 0.92rem; color: var(--ds-muted); padding: 0.3rem 0; }
+    .ds-price-total { display: flex; justify-content: space-between; font-family: var(--ds-font-display); font-size: 1.25rem; color: var(--ds-primary-dark); border-top: 1px solid var(--ds-border); margin-top: 0.6rem; padding-top: 0.8rem; }
+  </style>
+</head>
+<body class="ds-reset ds-body" data-active-nav="rooms">
+
+  <div class="ds-app-shell">
+    <aside class="ds-sidebar" data-ds-sidebar></aside>
+
+    <div class="ds-main">
+      <header class="ds-topbar" data-ds-topbar></header>
+
+      <main class="ds-content">
+        <a href="rooms.html" style="font-size:0.85rem; color: var(--ds-muted); display:inline-block; margin-bottom: 1rem;">&larr; Back to Rooms</a>
+
+        <div class="ds-booking-grid">
+          <div class="ds-glass" style="padding: 1.5rem;" id="roomDetailsCard">
+            <img class="ds-room-summary-img" id="roomImage" src="" alt="">
+            <h2 class="ds-section-title" id="roomName" style="margin-bottom:0.3rem;">Loading room…</h2>
+            <p class="ds-room-meta" id="roomType" style="color:var(--ds-muted); margin: 0 0 0.8rem;"></p>
+            <p id="roomDescription" style="color: var(--ds-text); opacity:0.85; font-size:0.92rem;"></p>
+            <p class="ds-room-price" id="roomPrice" style="margin-top:1rem; font-family:var(--ds-font-display); font-size:1.3rem; color:var(--ds-primary-dark);"></p>
+          </div>
+
+          <div class="ds-glass" style="padding: 1.5rem;">
+            <h2 class="ds-section-title">Reserve Your Stay</h2>
+            <form id="bookingForm">
+              <div class="ds-input-group">
+                <label for="checkIn">Check-in</label>
+                <input class="ds-input" type="date" id="checkIn" required>
+              </div>
+              <div class="ds-input-group">
+                <label for="checkOut">Check-out</label>
+                <input class="ds-input" type="date" id="checkOut" required>
+              </div>
+              <div class="ds-input-group">
+                <label>Booking Name</label>
+                <div class="ds-readonly-field" id="guestName">—</div>
+              </div>
+              <div class="ds-input-group">
+                <label>Confirmation Email</label>
+                <div class="ds-readonly-field" id="guestEmail">—</div>
+              </div>
+
+              <div class="ds-glass" style="padding: 1rem 1.1rem; margin-bottom: 1.2rem; background: rgba(46,139,87,0.05);" id="priceSummary">
+                <p style="margin:0; font-size:0.88rem; color: var(--ds-muted);">Select your dates to calculate the total price.</p>
+              </div>
+
+              <button type="submit" class="ds-btn ds-btn-primary" style="width:100%;" id="confirmBtn">Confirm Booking</button>
+            </form>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/shell.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const roomId = params.get('roomId');
+    const roomImage = document.getElementById('roomImage');
+    const roomName = document.getElementById('roomName');
+    const roomType = document.getElementById('roomType');
+    const roomDescription = document.getElementById('roomDescription');
+    const roomPrice = document.getElementById('roomPrice');
+    const priceSummary = document.getElementById('priceSummary');
+    const bookingForm = document.getElementById('bookingForm');
+    const checkIn = document.getElementById('checkIn');
+    const checkOut = document.getElementById('checkOut');
+    const guestName = document.getElementById('guestName');
+    const guestEmail = document.getElementById('guestEmail');
+    const confirmBtn = document.getElementById('confirmBtn');
+    let roomData = null;
+
+    const fetchRoom = async () => {
+      if (!roomId) {
+        roomName.textContent = 'No room selected';
+        return;
+      }
+      try {
+        const response = await window.authedFetch(`/api/rooms/${roomId}`);
+        const room = await response.json();
+        roomData = room;
+        roomImage.src = room.image_url;
+        roomImage.alt = room.name;
+        roomName.textContent = room.name;
+        roomType.textContent = `${room.type.charAt(0).toUpperCase() + room.type.slice(1)} • Capacity ${room.capacity}`;
+        roomDescription.textContent = room.description || '';
+        roomPrice.innerHTML = `$${Number(room.price_per_night).toFixed(2)} <span style="font-size:0.8rem; color:var(--ds-muted); font-family: var(--ds-font-body);">/ night</span>`;
+      } catch (err) {
+        roomName.textContent = 'Unable to load this room';
+      }
+    };
+
+    const calculatePrice = () => {
+      const checkInDate = new Date(checkIn.value);
+      const checkOutDate = new Date(checkOut.value);
+      if (!checkIn.value || !checkOut.value || checkOutDate <= checkInDate || !roomData) {
+        priceSummary.innerHTML = '<p style="margin:0; font-size:0.88rem; color: var(--ds-muted);">Please choose valid check-in and check-out dates.</p>';
+        return null;
+      }
+
+      const nights = Math.ceil((checkOutDate - checkInDate) / (1000 * 60 * 60 * 24));
+      const total = nights * roomData.price_per_night;
+      priceSummary.innerHTML = `
+        <div class="ds-price-line"><span>$${roomData.price_per_night.toFixed(2)} × ${nights} night${nights > 1 ? 's' : ''}</span><span>$${total.toFixed(2)}</span></div>
+        <div class="ds-price-total"><span>Total</span><span>$${total.toFixed(2)}</span></div>
+      `;
+      return total;
+    };
+
+    bookingForm.addEventListener('input', calculatePrice);
+
+    bookingForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const totalPrice = calculatePrice();
+      if (!totalPrice) return;
+
+      confirmBtn.disabled = true;
+      confirmBtn.innerHTML = '<span class="ds-spinner"></span>';
+
+      try {
+        const response = await window.authedFetch('/api/bookings', {
+          method: 'POST',
+          body: JSON.stringify({
+            room_id: roomId,
+            check_in: checkIn.value,
+            check_out: checkOut.value,
+            total_price: totalPrice
+          })
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          alert(data.error || 'Unable to complete booking.');
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = 'Confirm Booking';
+          return;
+        }
+
+        alert('Booking created successfully! Check your email for confirmation.');
+        window.location.href = 'my-bookings.html';
+      } catch (err) {
+        alert('Network error. Please try again.');
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = 'Confirm Booking';
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      fetchRoom();
+      const user = window.HOTEL_USER || {};
+      guestName.textContent = user.name || '—';
+      guestEmail.textContent = user.email || '—';
+    });
+  </script>
+</body>
+</html>

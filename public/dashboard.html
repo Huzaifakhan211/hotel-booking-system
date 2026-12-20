@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — Hotel Booking</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/design-system.css">
+</head>
+<body class="ds-reset ds-body" data-active-nav="dashboard">
+
+  <div class="ds-app-shell">
+    <aside class="ds-sidebar" data-ds-sidebar></aside>
+
+    <div class="ds-main">
+      <header class="ds-topbar" data-ds-topbar></header>
+
+      <main class="ds-content">
+        <h1 class="ds-section-title" style="font-size:1.7rem;">
+          Welcome back, <span id="dashUserName">Guest</span>
+        </h1>
+        <p style="color: var(--ds-muted); margin-top: -0.6rem; margin-bottom: 1.6rem;">
+          Here's what's happening with your stays today.
+        </p>
+
+        <div class="ds-stat-grid">
+          <div class="ds-glass ds-stat-card">
+            <div class="ds-stat-top">
+              <div class="ds-stat-icon" style="background: linear-gradient(135deg,#2E8B57,#246b43);">&#128719;</div>
+            </div>
+            <div class="ds-stat-value">
+              <span class="ds-skeleton" style="display:inline-block;width:48px;height:1.6rem;" id="statRooms"></span>
+            </div>
+            <div class="ds-stat-label">Total Rooms</div>
+          </div>
+
+          <div class="ds-glass ds-stat-card">
+            <div class="ds-stat-top">
+              <div class="ds-stat-icon" style="background: linear-gradient(135deg,#D4AF37,#b8932a);">&#128197;</div>
+            </div>
+            <div class="ds-stat-value">
+              <span class="ds-skeleton" style="display:inline-block;width:48px;height:1.6rem;" id="statBookings"></span>
+            </div>
+            <div class="ds-stat-label" id="statBookingsLabel">Active Reservations</div>
+          </div>
+
+          <div class="ds-glass ds-stat-card">
+            <div class="ds-stat-top">
+              <div class="ds-stat-icon" style="background: linear-gradient(135deg,#10B981,#0c8f68);">&#128176;</div>
+            </div>
+            <div class="ds-stat-value">
+              <span class="ds-skeleton" style="display:inline-block;width:64px;height:1.6rem;" id="statRevenue"></span>
+            </div>
+            <div class="ds-stat-label" id="statRevenueLabel">Revenue</div>
+          </div>
+
+          <div class="ds-glass ds-stat-card">
+            <div class="ds-stat-top">
+              <div class="ds-stat-icon" style="background: linear-gradient(135deg,#64748B,#475569);">&#128200;</div>
+            </div>
+            <div class="ds-stat-value">
+              <span class="ds-skeleton" style="display:inline-block;width:56px;height:1.6rem;" id="statOccupancy"></span>
+            </div>
+            <div class="ds-stat-label" id="statOccupancyLabel">Occupancy Rate</div>
+          </div>
+        </div>
+
+        <div class="ds-glass" style="padding: 1.75rem;">
+          <h2 class="ds-section-title">Quick Actions</h2>
+          <div style="display:flex; gap: 1rem; flex-wrap: wrap;">
+            <a class="ds-btn ds-btn-primary" href="rooms.html">Browse Rooms</a>
+            <a class="ds-btn ds-btn-ghost" href="my-bookings.html">View My Bookings</a>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/shell.js"></script>
+  <script>
+    async function loadDashboard() {
+      const user = window.HOTEL_USER;
+      const isAdmin = user && user.role === 'admin';
+      document.getElementById('dashUserName').textContent = user && user.name ? user.name : 'Guest';
+
+      try {
+        const roomsRes = await window.authedFetch('/api/rooms');
+        const rooms = roomsRes.ok ? await roomsRes.json() : [];
+        document.getElementById('statRooms').outerHTML = String(rooms.length);
+
+        let bookings = [];
+        if (isAdmin) {
+          const bRes = await window.authedFetch('/api/bookings');
+          bookings = bRes.ok ? await bRes.json() : [];
+        } else {
+          const bRes = await window.authedFetch('/api/bookings/my');
+          bookings = bRes.ok ? await bRes.json() : [];
+          document.getElementById('statBookingsLabel').textContent = 'My Reservations';
+          document.getElementById('statRevenueLabel').textContent = 'Total Spent';
+          document.getElementById('statOccupancyLabel').textContent = 'Upcoming Stays';
+        }
+
+        const today = new Date();
+        const active = bookings.filter((b) => b.status !== 'cancelled' && new Date(b.check_out) >= today);
+        document.getElementById('statBookings').outerHTML = String(active.length);
+
+        const revenue = bookings
+          .filter((b) => b.status !== 'cancelled')
+          .reduce((sum, b) => sum + (Number(b.total_price) || 0), 0);
+        document.getElementById('statRevenue').outerHTML = '$' + revenue.toLocaleString();
+
+        if (isAdmin) {
+          const bookedRoomIds = new Set(active.map((b) => b.room_id));
+          const rate = rooms.length ? Math.round((bookedRoomIds.size / rooms.length) * 100) : 0;
+          document.getElementById('statOccupancy').outerHTML = rate + '%';
+        } else {
+          const upcoming = bookings.filter((b) => b.status !== 'cancelled' && new Date(b.check_in) >= today);
+          document.getElementById('statOccupancy').outerHTML = String(upcoming.length);
+        }
+      } catch (err) {
+        console.error('Dashboard load failed', err);
+      }
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>

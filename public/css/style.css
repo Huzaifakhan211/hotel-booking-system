@@ -1,0 +1,394 @@
+/* Luxury Hotel Booking UI */
+:root {
+  --bg: #08111f;
+  --primary: #0f172a;
+  --surface: #112240;
+  --surface-soft: #1e293b;
+  --text: #ffffff;
+  --muted: #b6c5dd;
+  --accent: #d4af37;
+  --accent-dark: #b8931f;
+  --danger: #e55a5a;
+  --success: #3fc1c9;
+  --radius: 18px;
+  font-size: 16px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: Inter, Arial, sans-serif;
+  background:
+    linear-gradient(rgba(8,17,31,.88), rgba(8,17,31,.92)),
+    url("images/hotel.jpg");
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  color: var(--text);
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+}
+
+.container {
+  width: min(1180px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 1.5rem 0 3rem;
+}
+
+/* Header */
+.header {
+  position: sticky;
+  top: 15px;
+  z-index: 20;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.2rem;
+  background: rgba(15, 23, 42, 0.92);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(212, 175, 55, 0.25);
+  border-radius: var(--radius);
+  margin-bottom: 2rem;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.25);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.brand span {
+  color: var(--accent);
+}
+
+.nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+
+.nav-links a,
+.nav-links button {
+  padding: 0.8rem 1rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  transition: 0.25s ease;
+}
+
+.nav-links a:hover,
+.nav-links button:hover {
+  background: var(--accent);
+  color: #08111f;
+  transform: translateY(-2px);
+  text-decoration: none;
+}
+
+/* Hero */
+.hero {
+  min-height: 55vh;
+  display: flex;
+  align-items: center;
+  padding: 3rem 0;
+}
+
+.hero h1 {
+  max-width: 750px;
+  font-size: clamp(2.8rem, 6vw, 5.5rem);
+  line-height: 1;
+  margin: 0;
+}
+
+.hero p {
+  max-width: 680px;
+  line-height: 1.8;
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
+/* Sections */
+.section {
+  padding: 2rem 0;
+}
+
+.card {
+  background: rgba(17, 34, 64, 0.82);
+  border: 1px solid rgba(212, 175, 55, 0.18);
+  border-radius: 28px;
+  padding: 1.5rem;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(10px);
+}
+
+/* Grid */
+.grid {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Cards */
+.room-card,
+.booking-card,
+.admin-card {
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(212, 175, 55, 0.18);
+  border-radius: 24px;
+  overflow: hidden;
+  transition: 0.3s ease;
+}
+
+.room-card:hover,
+.booking-card:hover,
+.admin-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.3);
+}
+
+.room-card img,
+.room-detail-image {
+  width: 100%;
+  height: 240px;
+  object-fit: cover;
+}
+
+.room-card-content,
+.card-content {
+  padding: 1.35rem;
+}
+
+.room-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.35rem;
+}
+
+.room-meta,
+.detail-meta,
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.room-description,
+.detail-description,
+.form-text,
+.notice {
+  color: var(--muted);
+  margin: 0.75rem 0 0;
+  line-height: 1.7;
+}
+
+/* Buttons */
+.btn,
+.submit-btn,
+.cancel-btn,
+.action-btn,
+.status-select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.95rem 1.35rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--accent), #f3cc59);
+  color: #08111f;
+  font-weight: 800;
+  transition: 0.25s ease;
+}
+
+.btn:hover,
+.submit-btn:hover,
+.action-btn:hover,
+.cancel-btn:hover {
+  transform: translateY(-2px);
+  background: var(--accent-dark);
+}
+
+/* Forms */
+.form-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  border-radius: 16px;
+  border: 1px solid rgba(212, 175, 55, 0.18);
+  padding: 1rem;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  outline: none;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+}
+
+textarea {
+  min-height: 140px;
+  resize: vertical;
+}
+
+/* Login/Register fix */
+.auth-section,
+.login-section {
+  margin-top: 1rem;
+  padding-top: 1rem;
+}
+
+.auth-container {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2rem;
+}
+
+.login-card,
+.register-card {
+  min-height: 360px;
+}
+
+/* Table */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1rem;
+  overflow-x: auto;
+}
+
+.table th,
+.table td {
+  padding: 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  text-align: left;
+}
+
+.status-pill {
+  padding: 0.55rem 0.9rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.status-pending {
+  color: #ffd166;
+}
+
+.status-confirmed {
+  color: #8bed4f;
+}
+
+.status-cancelled {
+  color: #ff6b6b;
+}
+
+.message {
+  margin-top: 1rem;
+  padding: 1rem 1.25rem;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+}
+
+/* Footer */
+.footer {
+  margin-top: 3rem;
+  padding: 2rem;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.7);
+  border-top: 1px solid rgba(212, 175, 55, 0.18);
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .grid-3,
+  .grid-2,
+  .auth-container {
+    grid-template-columns: 1fr;
+  }
+
+  .hero {
+    min-height: auto;
+    padding: 2rem 0;
+  }
+
+  .hero h1 {
+    font-size: 3rem;
+  }
+}
+
+@media (max-width: 680px) {
+  .container {
+    width: min(100% - 1rem, 1180px);
+  }
+
+  .header {
+    position: static;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .nav-links {
+    width: 100%;
+  }
+
+  .nav-links a,
+  .nav-links button {
+    flex: 1;
+    text-align: center;
+  }
+
+  .hero h1 {
+    font-size: 2.4rem;
+  }
+
+  .card {
+    padding: 1rem;
+  }
+}
